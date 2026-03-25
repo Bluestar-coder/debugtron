@@ -1,5 +1,7 @@
 # Debugtron
 
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 [![lint](https://github.com/pd4d10/debugtron/workflows/lint/badge.svg)](https://github.com/pd4d10/debugtron/actions)
 
 Debugtron is a powerful desktop debugging tool for in-production Electron applications. Built with Electron, React, and TypeScript, it provides a comprehensive interface to discover, launch, and debug any Electron app with professional DevTools integration.
