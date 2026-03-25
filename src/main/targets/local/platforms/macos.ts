@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 
+import { nativeImage } from "electron";
 import plist from "simple-plist";
 
 import type { AppReader } from "./utils";
@@ -27,6 +28,11 @@ async function readPlistFile(path: string) {
 }
 
 async function readIcnsAsImageUri(file: string) {
+  const image = nativeImage.createFromPath(file);
+  if (!image.isEmpty()) {
+    return image.toDataURL();
+  }
+
   let buf = await fs.promises.readFile(file);
 
   const totalSize = buf.readInt32BE(4) - 8;
@@ -50,7 +56,6 @@ async function readIcnsAsImageUri(file: string) {
     return "data:image/png;base64," + imageData.toString("base64");
   }
 
-  // TODO: other image type
   return "";
 }
 
