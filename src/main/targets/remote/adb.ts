@@ -29,6 +29,25 @@ export class AdbTargetAdapter implements TargetAdapter {
     return stdout.trim();
   }
 
+  private async getAppLabel(packageName: string): Promise<string> {
+    try {
+      const output = await this.execAdb(["shell", "dumpsys", "package", packageName]);
+      const quotedLabel = /application-label(?:-[\w-]+)?:'([^']+)'/.exec(output);
+      if (quotedLabel?.[1]) {
+        return quotedLabel[1];
+      }
+
+      const plainLabel = /application-label(?:-[\w-]+)?:([^\n]+)/.exec(output);
+      if (plainLabel?.[1]) {
+        return plainLabel[1].trim();
+      }
+    } catch {
+      // Fall back to the package name if label discovery fails.
+    }
+
+    return packageName;
+  }
+
   async isAvailable(): Promise<boolean> {
     try {
       // First connect to the device
@@ -57,23 +76,21 @@ export class AdbTargetAdapter implements TargetAdapter {
       .filter((line) => line.startsWith("package:"))
       .map((line) => line.replace("package:", "").trim());
 
-    // Get app labels for each package (device context is added by caller)
-    const apps: AppInfo[] = packageNames.map((packageName) => {
-      const label = packageName;
-      // TODO: Try to get app label from package manager
-      // This is a simplified approach - ideally we'd parse the APK using aapt
-      // For now, we just use the package name
+    const apps = await Promise.all(
+      packageNames.map(async (packageName) => {
+        const label = await this.getAppLabel(packageName);
 
-      return {
-        id: packageName,
-        name: label,
-        icon: "", // TODO: Extract app icon from APK
-        metadata: {
-          packageName,
-          deviceInfo: `ADB ${this.address}:${this.port}`,
-        },
-      };
-    });
+        return {
+          id: packageName,
+          name: label,
+          icon: "",
+          metadata: {
+            packageName,
+            deviceInfo: `ADB ${this.address}:${this.port}`,
+          },
+        };
+      }),
+    );
 
     return apps;
   }

@@ -72,5 +72,14 @@ export const targetSlice = createSlice({
           });
       }
     },
+    appUpserted: (
+      state,
+      { payload }: PayloadAction<{ targetId: string; app: AppInfo }>,
+    ) => {
+      const target = state[payload.targetId];
+      if (target) {
+        target.apps[payload.app.id] = payload.app;
+      }
+    },
   },
 });

@@ -145,16 +145,22 @@ export const adapter: AppReader = {
     return apps;
   },
 
-  readByPath: (p: string) => {
-    if (path.extname(p).toLowerCase() === ".exe") {
-      return Promise.reject(new Error("should be suffixed with exe"));
+  readByPath: async (p: string) => {
+    const resolvedPath = path.resolve(p);
+
+    if (path.extname(resolvedPath).toLowerCase() !== ".exe") {
+      throw new Error("Path must point to an .exe file");
     }
 
-    return Promise.resolve({
-      id: p,
-      name: path.basename(p, ".exe"),
+    if (!fs.existsSync(resolvedPath)) {
+      throw new Error("Executable not found");
+    }
+
+    return {
+      id: resolvedPath,
+      name: path.basename(resolvedPath, ".exe"),
       icon: "",
-      exePath: p,
-    });
+      exePath: resolvedPath,
+    };
   },
 };

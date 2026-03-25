@@ -77,7 +77,7 @@ const readAppInfo = async (desktopFile: string) => {
 
   return {
     id: exePath,
-    icon: icon, // TODO: Read icon
+    icon: icon,
     name: entry.Name ?? path.basename(exePath),
     exePath: exePath,
   };
@@ -101,13 +101,27 @@ export const adapter: AppReader = {
     const sysApps = await readAppDir(sysAppsDir);
     return [...userApps, ...sysApps];
   },
-  readByPath: (p: string) => {
-    // TODO:
-    return Promise.resolve({
-      id: p,
-      name: path.basename(p),
+  readByPath: async (p: string) => {
+    const resolvedPath = path.resolve(p);
+
+    if (!fs.existsSync(resolvedPath)) {
+      throw new Error("Path not found");
+    }
+
+    if (resolvedPath.endsWith(".desktop")) {
+      return readAppInfo(resolvedPath);
+    }
+
+    const stat = await fs.promises.stat(resolvedPath);
+    if (!stat.isFile()) {
+      throw new Error("Path must point to an executable file or .desktop entry");
+    }
+
+    return {
+      id: resolvedPath,
+      name: path.basename(resolvedPath),
       icon: "",
-      exePath: p,
-    });
+      exePath: resolvedPath,
+    };
   },
 };

@@ -1,6 +1,8 @@
 import type { Action, ThunkDispatch } from "@reduxjs/toolkit";
 import { dialog } from "electron";
 import { chunk } from "lodash-es";
+import os from "os";
+import path from "path";
 
 import { type AppInfo, targetSlice } from "../reducers/target";
 import { type PageInfo, sessionSlice } from "../reducers/session";
@@ -16,6 +18,19 @@ type ThunkActionCreator<P1 = void, P2 = void> = (
   dispatch: ThunkDispatch<State, never, Action>,
   getState: () => State,
 ) => void;
+
+function normalizeLocalAppPath(inputPath: string): string {
+  const trimmed = inputPath.trim().replace(/^['"]|['"]$/g, "");
+  if (!trimmed) {
+    throw new Error("Please provide a path to a local Electron app");
+  }
+
+  const expanded = trimmed.startsWith("~/")
+    ? path.join(os.homedir(), trimmed.slice(2))
+    : trimmed;
+
+  return path.resolve(expanded);
+}
 
 export const init: ThunkActionCreator = () => async (dispatch, getState) => {
   // Initialize local targets
@@ -149,8 +164,39 @@ export const debug: ThunkActionCreator<{ targetId: string; app: AppInfo }>
     }
   };
 
-export const debugPath: ThunkActionCreator<string> = () => async () => {
-  // TODO:
+export const debugPath: ThunkActionCreator<string> = (appPath) => async (dispatch, getState) => {
+  try {
+    const normalizedPath = normalizeLocalAppPath(appPath);
+    const localTarget = targetRegistry.getAll().find((target) => target.type === "local");
+
+    if (!localTarget) {
+      throw new Error("Local debugging target is not available");
+    }
+
+    const { importByPlatform } = await import("./targets/local/platforms");
+    const { adapter } = await importByPlatform();
+
+    const app = await adapter.readByPath(normalizedPath);
+    const appWithMetadata: AppInfo = {
+      ...app,
+      metadata: {
+        platform: process.platform,
+      },
+    };
+
+    dispatch(targetSlice.actions.appUpserted({
+      targetId: localTarget.id,
+      app: appWithMetadata,
+    }));
+
+    await debug({
+      targetId: localTarget.id,
+      app: appWithMetadata,
+    })(dispatch, getState);
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    dialog.showErrorBox("Debug Path Error", errorMessage);
+  }
 };
 
 export const addRemoteDevice: ThunkActionCreator<RemoteDeviceOptions>

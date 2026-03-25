@@ -56,28 +56,28 @@ cd debugtron
 # Install dependencies
 yarn install
 
-# Start development
-yarn dev
+# Launch the app in development
+yarn start
 
-# Build for production
-yarn build
-
-# Package for distribution
+# Package the app locally
 yarn package
+
+# Create distributable installers
+yarn make
 ```
 
 ### Project Structure
 
 ```
 src/
-├── main/           # Electron main process
+├── main/           # Electron main-process logic
 │   ├── actions.ts  # Redux thunk actions
-│   ├── platforms/  # Platform-specific app discovery
-│   └── main.ts     # Main entry point
+│   ├── targets/    # Local/remote discovery and launch adapters
+│   └── store.ts    # Main-process Redux store
 ├── renderer/       # React frontend
 │   ├── app.tsx     # Main app component
 │   ├── session.tsx # Debug session interface
-│   └── header.tsx  # App selection header
+│   └── device-*.tsx# Device list and detail panels
 ├── reducers/       # Redux state management
 └── preload.ts      # Secure IPC preload script
 ```
